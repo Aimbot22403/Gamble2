@@ -4,8 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ghosts Gambling</title>
-    <!-- The path is now relative to the root, which Vercel serves from 'public' -->
-    <script src="/socket.io/socket.io.js"></script>
+
+    <!-- OLD WAY (fails on Vercel) -->
+    <!-- <script src="/socket.io/socket.io.js"></script> -->
+
+    <!-- NEW, CORRECT WAY (uses a CDN) -->
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    
     <style>
         :root {
             --bg-color: #121212;
@@ -19,9 +24,9 @@
             --mine-color: #e76f51;
         }
 
-        * { box-sizing: border-box; }
+        * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
         html, body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             background-color: var(--bg-color); color: var(--text-color);
             margin: 0; height: 100vh; width: 100vw; overflow: hidden;
         }
@@ -238,6 +243,8 @@
         
         function setupWebSocket() {
             if (socket) socket.disconnect();
+            // This now works because the library is loaded from the CDN first.
+            // io() connects to the current domain by default.
             socket = io({ auth: { token } });
             socket.on('online_users', users => { let l = ''; users.sort((a,b) => b.coins - a.coins).forEach(u => l += `<li><span>${u.username}</span> <span>${u.coins.toLocaleString()}</span></li>`); $('#online-users-list').innerHTML = l; });
             socket.on('chat_history', msgs => { $('#chat-messages').innerHTML = ''; msgs.forEach(addChatMessage); });
@@ -277,7 +284,7 @@
             const cell = e.target; if (cell.classList.contains('disabled')) return; cell.classList.add('disabled');
             try {
                 const data = await apiCall('/mines/click', { method: 'POST', body: JSON.stringify({ index: parseInt(cell.dataset.index) }) });
-                if (data.gameOver) { alert(data.message); data.minePositions.forEach(p => $(`.mine-cell[data-index='${p}']`).classList.add('mine')); document.querySelectorAll('.mine-cell').forEach(c => c.classList.add('disabled')); resetMinesGame(false); }
+                if (data.gameOver) { alert(data.message); data.minePositions.forEach(p => $(`.mine-cell[data-index='${p}']`).classList.add('mine')); $$('.mine-cell').forEach(c => c.classList.add('disabled')); resetMinesGame(false); }
                 else { cell.classList.remove('disabled'); cell.classList.add('safe', 'disabled'); $('#mines-cashout-btn').disabled = false; $('#mines-profit').textContent = data.profit; const bet = parseInt($('#mines-bet-amount').value); $('#mines-next-profit').textContent = `${Math.floor(bet*data.nextMultiplier-bet)}`; }
             } catch(err) { alert('Error: ' + err.message); resetMinesGame(true); }
         }
